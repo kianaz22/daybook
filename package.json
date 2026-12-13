@@ -4,11 +4,14 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "build:pages": "tsc -b && VITE_BASE=/daybook/ vite build",
+    "dev": "node scripts/run-vite.mjs",
+    "build": "tsc -b && node scripts/run-vite.mjs build",
+    "build:pages": "tsc -b && VITE_BASE=/daybook/ node scripts/run-vite.mjs build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "node scripts/run-vite.mjs preview"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   },
   "dependencies": {
     "date-fns": "^4.4.0",

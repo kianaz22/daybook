@@ -33,6 +33,7 @@ cp .env.example .env.local
 
 ```bash
 cd ~/Projects/daybook
+source ~/.nvm/nvm.sh && nvm use 20
 pnpm install
 pnpm dev
 ```

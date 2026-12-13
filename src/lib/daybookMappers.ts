@@ -73,7 +73,7 @@ export function entryToRow(
   id?: string
 } {
   return {
-    id: entry.id,
+    ...(entry.id ? { id: entry.id } : {}),
     user_id: userId,
     entry_date: entry.entryDate,
     mood: entry.mood,
