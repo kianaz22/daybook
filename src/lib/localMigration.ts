@@ -50,7 +50,11 @@ export async function importLegacyLocalData(): Promise<{
   for (const entry of entries) {
     const legacyId = entry.id
     const { id: _drop, ...rest } = entry
-    const row: DailyEntry = { ...rest, id: undefined }
+    const row: DailyEntry = {
+      ...rest,
+      id: undefined,
+      customValues: rest.customValues ?? {},
+    }
     const legacySymptoms = legacyId != null ? (symptomsByEntry.get(legacyId) ?? []) : []
     await upsertEntryWithSymptoms(
       row,

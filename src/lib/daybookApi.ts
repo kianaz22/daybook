@@ -1,9 +1,16 @@
-import type { DailyEntry, SymptomObservation, TimelineEvent } from '../db/types'
+import type {
+  CustomScale,
+  DailyEntry,
+  SymptomObservation,
+  TimelineEvent,
+} from '../db/types'
 import {
   entryToRow,
+  rowToCustomScale,
   rowToEntry,
   rowToSymptom,
   rowToTimeline,
+  type CustomScaleRow,
   type DailyEntryRow,
   type SymptomRow,
   type TimelineRow,
@@ -22,11 +29,12 @@ export async function fetchAllJournalData(): Promise<{
   dailyEntries: DailyEntry[]
   symptoms: SymptomObservation[]
   timelineEvents: TimelineEvent[]
+  customScales: CustomScale[]
 }> {
   const supabase = getSupabase()
   const userId = await requireUserId()
 
-  const [entriesRes, symptomsRes, timelineRes] = await Promise.all([
+  const [entriesRes, symptomsRes, timelineRes, scalesRes] = await Promise.all([
     supabase
       .from('daily_entries')
       .select('*')
@@ -38,17 +46,94 @@ export async function fetchAllJournalData(): Promise<{
       .select('*')
       .eq('user_id', userId)
       .order('event_date', { ascending: true }),
+    supabase
+      .from('custom_scales')
+      .select('*')
+      .eq('user_id', userId)
+      .order('sort_order', { ascending: true }),
   ])
 
   if (entriesRes.error) throw entriesRes.error
   if (symptomsRes.error) throw symptomsRes.error
   if (timelineRes.error) throw timelineRes.error
 
+  const customScales = scalesRes.error
+    ? []
+    : (scalesRes.data as CustomScaleRow[]).map(rowToCustomScale)
+
   return {
     dailyEntries: (entriesRes.data as DailyEntryRow[]).map(rowToEntry),
     symptoms: (symptomsRes.data as SymptomRow[]).map(rowToSymptom),
     timelineEvents: (timelineRes.data as TimelineRow[]).map(rowToTimeline),
+    customScales,
   }
+}
+
+export const MAX_CUSTOM_SCALES = 8
+
+export async function createCustomScale(input: {
+  label: string
+  lowLabel: string
+  highLabel: string
+}) {
+  const supabase = getSupabase()
+  const userId = await requireUserId()
+  const existing = await supabase
+    .from('custom_scales')
+    .select('id, sort_order')
+    .eq('user_id', userId)
+  if (existing.error) throw existing.error
+  if ((existing.data?.length ?? 0) >= MAX_CUSTOM_SCALES) {
+    throw new Error(`You can have up to ${MAX_CUSTOM_SCALES} custom scales.`)
+  }
+  const nextOrder =
+    (existing.data ?? []).reduce(
+      (max, row) => Math.max(max, row.sort_order ?? 0),
+      -1,
+    ) + 1
+
+  const { data, error } = await supabase
+    .from('custom_scales')
+    .insert({
+      user_id: userId,
+      label: input.label.trim(),
+      low_label: input.lowLabel.trim() || 'Low',
+      high_label: input.highLabel.trim() || 'High',
+      sort_order: nextOrder,
+    })
+    .select()
+    .single()
+  if (error) throw error
+  return rowToCustomScale(data as CustomScaleRow)
+}
+
+export async function updateCustomScale(
+  id: string,
+  input: { label: string; lowLabel: string; highLabel: string },
+) {
+  const supabase = getSupabase()
+  const userId = await requireUserId()
+  const { error } = await supabase
+    .from('custom_scales')
+    .update({
+      label: input.label.trim(),
+      low_label: input.lowLabel.trim() || 'Low',
+      high_label: input.highLabel.trim() || 'High',
+    })
+    .eq('id', id)
+    .eq('user_id', userId)
+  if (error) throw error
+}
+
+export async function deleteCustomScale(id: string) {
+  const supabase = getSupabase()
+  const userId = await requireUserId()
+  const { error } = await supabase
+    .from('custom_scales')
+    .delete()
+    .eq('id', id)
+    .eq('user_id', userId)
+  if (error) throw error
 }
 
 export async function getEntryByDate(entryDate: string) {
@@ -182,4 +267,6 @@ export async function clearAllUserData() {
     .delete()
     .eq('user_id', userId)
   if (eErr) throw eErr
+
+  await supabase.from('custom_scales').delete().eq('user_id', userId)
 }

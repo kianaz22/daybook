@@ -12,13 +12,15 @@ function downloadBlob(filename: string, blob: Blob) {
 }
 
 export async function buildBackup(): Promise<DaybookBackup> {
-  const { dailyEntries, symptoms, timelineEvents } = await fetchAllJournalData()
+  const { dailyEntries, symptoms, timelineEvents, customScales } =
+    await fetchAllJournalData()
   return {
     version: 1,
     exportedAt: new Date().toISOString(),
     dailyEntries,
     symptoms,
     timelineEvents,
+    customScales,
   }
 }
 
@@ -39,7 +41,7 @@ function csvEscape(value: string | number | null | undefined) {
 }
 
 export async function exportCsvEntries() {
-  const { dailyEntries, symptoms } = await fetchAllJournalData()
+  const { dailyEntries, symptoms, customScales } = await fetchAllJournalData()
   const byEntry = new Map<string, SymptomObservation[]>()
 
   for (const s of symptoms) {
@@ -65,6 +67,7 @@ export async function exportCsvEntries() {
     'exercise',
     'social',
     'medicationNote',
+    ...customScales.map((s) => `custom:${s.label}`),
     'symptoms',
     'reflection',
     'updatedAt',
@@ -99,6 +102,7 @@ export async function exportCsvEntries() {
       e.lifestyle.exercise ?? '',
       e.lifestyle.social ?? '',
       e.lifestyle.medicationNote ?? '',
+      ...customScales.map((s) => e.customValues?.[s.id] ?? ''),
       entrySymptoms,
       e.reflection,
       e.updatedAt,

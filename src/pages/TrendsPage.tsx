@@ -15,7 +15,7 @@ import {
 import { useDaybook } from '../contexts/DaybookProvider'
 import type { DailyEntry, MetricKey } from '../db/types'
 import { formatShortDate, rangeStart, todayIsoDate } from '../lib/dates'
-import { CORE_METRICS, getMetricValue } from '../lib/metrics'
+import { CORE_METRICS, customMetricKey, getMetricValue } from '../lib/metrics'
 import { symptomLabel } from '../lib/symptoms'
 
 type RangeKey = 7 | 30 | 90 | 'all'
@@ -41,8 +41,20 @@ export function TrendsPage() {
     dailyEntries: entries,
     symptoms,
     timelineEvents: events,
+    customScales,
     loading,
   } = useDaybook()
+
+  const trendMetrics = useMemo(
+    () => [
+      ...CORE_METRICS,
+      ...customScales.map((s) => ({
+        key: customMetricKey(s.id),
+        label: s.label,
+      })),
+    ],
+    [customScales],
+  )
 
   const earliest = entries[0]?.entryDate
   const start = rangeStart(range, earliest)
@@ -72,12 +84,12 @@ export function TrendsPage() {
         date: iso,
         label: formatShortDate(iso),
       }
-      for (const m of CORE_METRICS) {
+      for (const m of trendMetrics) {
         point[m.key] = entry ? getMetricValue(entry, m.key) : null
       }
       return point
     })
-  }, [byDate, earliest, end, range, start])
+  }, [byDate, earliest, end, range, start, trendMetrics])
 
   const rolling = useMemo(() => {
     return chartData.map((point, idx) => {
@@ -160,7 +172,7 @@ export function TrendsPage() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {CORE_METRICS.map((m) => {
+        {trendMetrics.map((m) => {
           const on = selected.includes(m.key)
           return (
             <button
@@ -236,7 +248,7 @@ export function TrendsPage() {
                     key={key}
                     type="monotone"
                     dataKey={key}
-                    name={CORE_METRICS.find((m) => m.key === key)?.label}
+                    name={trendMetrics.find((m) => m.key === key)?.label}
                     stroke={LINE_COLORS[i % LINE_COLORS.length]}
                     strokeWidth={2}
                     dot={{ r: 2 }}
@@ -248,7 +260,7 @@ export function TrendsPage() {
                     key={`${key}-avg`}
                     type="monotone"
                     dataKey={`${key}Avg`}
-                    name={`${CORE_METRICS.find((m) => m.key === key)?.label} (7d avg)`}
+                    name={`${trendMetrics.find((m) => m.key === key)?.label} (7d avg)`}
                     stroke={LINE_COLORS[i % LINE_COLORS.length]}
                     strokeWidth={1.5}
                     strokeDasharray="4 4"

@@ -1,11 +1,21 @@
 import { useState } from 'react'
 import { useDaybook } from '../contexts/DaybookProvider'
-import { clearAllUserData } from '../lib/daybookApi'
+import {
+  MAX_CUSTOM_SCALES,
+  clearAllUserData,
+  createCustomScale,
+  deleteCustomScale,
+  updateCustomScale,
+} from '../lib/daybookApi'
 import { exportCsvEntries, exportJsonBackup } from '../lib/export'
 import { importLegacyLocalData } from '../lib/localMigration'
 
 export function DataPage() {
-  const { dailyEntries, timelineEvents, refresh } = useDaybook()
+  const { dailyEntries, timelineEvents, customScales, refresh } = useDaybook()
+  const [scaleLabel, setScaleLabel] = useState('')
+  const [scaleLow, setScaleLow] = useState('Low')
+  const [scaleHigh, setScaleHigh] = useState('High')
+  const [editingScaleId, setEditingScaleId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -77,6 +87,136 @@ export function DataPage() {
           <span className="text-muted">Timeline events:</span>{' '}
           {timelineEvents.length}
         </p>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="section-title">Your scales</h2>
+        <p className="text-sm text-muted">
+          Extra 1–10 check-ins, just for you. They appear on Today, Calendar,
+          and Trends. Up to {MAX_CUSTOM_SCALES}.
+        </p>
+        {customScales.length > 0 && (
+          <ul className="space-y-2">
+            {customScales.map((scale) => (
+              <li
+                key={scale.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm"
+              >
+                <span>
+                  {scale.label}{' '}
+                  <span className="text-muted">
+                    ({scale.lowLabel} → {scale.highLabel})
+                  </span>
+                </span>
+                <span className="flex gap-2">
+                  <button
+                    type="button"
+                    className="btn-ghost text-sm"
+                    onClick={() => {
+                      setEditingScaleId(scale.id)
+                      setScaleLabel(scale.label)
+                      setScaleLow(scale.lowLabel)
+                      setScaleHigh(scale.highLabel)
+                    }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost text-sm text-danger"
+                    onClick={() =>
+                      void run(async () => {
+                        if (!confirm(`Remove “${scale.label}”? Past values stay in backups but the scale leaves Today.`))
+                          return
+                        await deleteCustomScale(scale.id)
+                        await refresh()
+                      }, 'Scale removed.')
+                    }
+                  >
+                    Remove
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="space-y-2 rounded-xl border border-line bg-surface p-4">
+          <p className="text-sm font-medium">
+            {editingScaleId ? 'Edit scale' : 'Add a scale'}
+          </p>
+          <label className="block space-y-1">
+            <span className="label">Name</span>
+            <input
+              className="field"
+              value={scaleLabel}
+              onChange={(e) => setScaleLabel(e.target.value)}
+              placeholder="e.g. Brain fog, irritability, hope"
+            />
+          </label>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="space-y-1">
+              <span className="label">Low end (1)</span>
+              <input
+                className="field"
+                value={scaleLow}
+                onChange={(e) => setScaleLow(e.target.value)}
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="label">High end (10)</span>
+              <input
+                className="field"
+                value={scaleHigh}
+                onChange={(e) => setScaleHigh(e.target.value)}
+              />
+            </label>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={busy || !scaleLabel.trim()}
+              onClick={() =>
+                void run(async () => {
+                  if (editingScaleId) {
+                    await updateCustomScale(editingScaleId, {
+                      label: scaleLabel,
+                      lowLabel: scaleLow,
+                      highLabel: scaleHigh,
+                    })
+                  } else {
+                    await createCustomScale({
+                      label: scaleLabel,
+                      lowLabel: scaleLow,
+                      highLabel: scaleHigh,
+                    })
+                  }
+                  await refresh()
+                  setScaleLabel('')
+                  setScaleLow('Low')
+                  setScaleHigh('High')
+                  setEditingScaleId(null)
+                }, editingScaleId ? 'Scale updated.' : 'Scale added.')
+              }
+            >
+              {editingScaleId ? 'Save scale' : 'Add scale'}
+            </button>
+            {editingScaleId && (
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => {
+                  setEditingScaleId(null)
+                  setScaleLabel('')
+                  setScaleLow('Low')
+                  setScaleHigh('High')
+                }}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </div>
       </section>
 
       <section className="space-y-3">

@@ -24,7 +24,16 @@ export type CoreMetric = 'mood' | 'anxiety' | 'mentalClarity' | 'energy'
 
 export type ExtraMetric = 'emotionalStability' | 'interest' | 'motivation'
 
-export type MetricKey = CoreMetric | ExtraMetric
+export type BuiltInMetric = CoreMetric | ExtraMetric
+export type MetricKey = BuiltInMetric | `c:${string}`
+
+export interface CustomScale {
+  id: string
+  label: string
+  lowLabel: string
+  highLabel: string
+  sortOrder: number
+}
 
 export interface LifestyleContext {
   alcohol?: string
@@ -57,6 +66,7 @@ export interface DailyEntry {
   sleepDurationMinutes: number | null
   sleepQuality: ScaleValue
   lifestyle: LifestyleContext
+  customValues: Record<string, number | null>
   reflection: string
   createdAt: string
   updatedAt: string
@@ -78,6 +88,7 @@ export interface DaybookBackup {
   dailyEntries: DailyEntry[]
   symptoms: SymptomObservation[]
   timelineEvents: TimelineEvent[]
+  customScales?: CustomScale[]
 }
 
 export function emptyLifestyle(): LifestyleContext {
@@ -98,6 +109,7 @@ export function createBlankEntry(entryDate: string): DailyEntry {
     sleepDurationMinutes: null,
     sleepQuality: null,
     lifestyle: emptyLifestyle(),
+    customValues: {},
     reflection: '',
     createdAt: now,
     updatedAt: now,

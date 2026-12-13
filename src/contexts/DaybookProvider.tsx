@@ -7,7 +7,12 @@ import {
   useState,
 } from 'react'
 import { Outlet } from 'react-router-dom'
-import type { DailyEntry, SymptomObservation, TimelineEvent } from '../db/types'
+import type {
+  CustomScale,
+  DailyEntry,
+  SymptomObservation,
+  TimelineEvent,
+} from '../db/types'
 import { fetchAllJournalData } from '../lib/daybookApi'
 import { useAuth } from './AuthProvider'
 
@@ -15,6 +20,7 @@ type DaybookContextValue = {
   dailyEntries: DailyEntry[]
   symptoms: SymptomObservation[]
   timelineEvents: TimelineEvent[]
+  customScales: CustomScale[]
   loading: boolean
   error: string | null
   refresh: () => Promise<void>
@@ -27,6 +33,7 @@ export function DaybookProvider() {
   const [dailyEntries, setDailyEntries] = useState<DailyEntry[]>([])
   const [symptoms, setSymptoms] = useState<SymptomObservation[]>([])
   const [timelineEvents, setTimelineEvents] = useState<TimelineEvent[]>([])
+  const [customScales, setCustomScales] = useState<CustomScale[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -35,6 +42,7 @@ export function DaybookProvider() {
       setDailyEntries([])
       setSymptoms([])
       setTimelineEvents([])
+      setCustomScales([])
       setError(null)
       return
     }
@@ -46,6 +54,7 @@ export function DaybookProvider() {
       setDailyEntries(data.dailyEntries)
       setSymptoms(data.symptoms)
       setTimelineEvents(data.timelineEvents)
+      setCustomScales(data.customScales)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not load journal data.')
     } finally {
@@ -62,11 +71,20 @@ export function DaybookProvider() {
       dailyEntries,
       symptoms,
       timelineEvents,
+      customScales,
       loading,
       error,
       refresh,
     }),
-    [dailyEntries, symptoms, timelineEvents, loading, error, refresh],
+    [
+      dailyEntries,
+      symptoms,
+      timelineEvents,
+      customScales,
+      loading,
+      error,
+      refresh,
+    ],
   )
 
   return (

@@ -1,7 +1,7 @@
-import type { DailyEntry, MetricKey } from '../db/types'
+import type { BuiltInMetric, DailyEntry, MetricKey } from '../db/types'
 
 export const CORE_METRICS: {
-  key: MetricKey
+  key: BuiltInMetric
   label: string
   low: string
   high: string
@@ -23,7 +23,7 @@ export const CORE_METRICS: {
 ]
 
 export const EXTRA_METRICS: {
-  key: MetricKey
+  key: BuiltInMetric
   label: string
   low: string
   high: string
@@ -48,7 +48,24 @@ export const EXTRA_METRICS: {
   },
 ]
 
+export function customMetricKey(scaleId: string): MetricKey {
+  return `c:${scaleId}`
+}
+
+export function isCustomMetric(key: MetricKey): key is `c:${string}` {
+  return key.startsWith('c:')
+}
+
+export function customScaleId(key: MetricKey): string | null {
+  return isCustomMetric(key) ? key.slice(2) : null
+}
+
 export function getMetricValue(entry: DailyEntry, key: MetricKey): number | null {
+  if (isCustomMetric(key)) {
+    const id = key.slice(2)
+    const raw = entry.customValues?.[id]
+    return typeof raw === 'number' ? raw : null
+  }
   return entry[key]
 }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { SaveStatus } from '../components/SaveStatus'
 import { ScaleInput } from '../components/ScaleInput'
 import {
@@ -31,7 +31,7 @@ function minutesToSleepHours(minutes: number | null): string {
 }
 
 export function TodayPage() {
-  const { refresh } = useDaybook()
+  const { refresh, customScales } = useDaybook()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const dateParam = params.get('date')
@@ -63,7 +63,8 @@ export function TodayPage() {
         setShowMoreScales(
           existing.emotionalStability != null ||
             existing.interest != null ||
-            existing.motivation != null,
+            existing.motivation != null ||
+            Object.values(existing.customValues ?? {}).some((v) => v != null),
         )
         setShowLifestyle(
           Object.values(existing.lifestyle).some((v) => !!v?.trim()),
@@ -150,6 +151,12 @@ export function TodayPage() {
     patchEntry({ [key]: value } as Partial<DailyEntry>)
   }
 
+  function setCustomScale(id: string, value: ScaleValue) {
+    patchEntry({
+      customValues: { ...entry.customValues, [id]: value },
+    })
+  }
+
   function onDateChange(next: string) {
     navigate(next === todayIsoDate() ? '/' : `/?date=${next}`)
   }
@@ -195,6 +202,18 @@ export function TodayPage() {
           />
         ))}
 
+        {customScales.map((scale) => (
+          <ScaleInput
+            key={scale.id}
+            id={`scale-custom-${scale.id}`}
+            label={scale.label}
+            low={scale.lowLabel}
+            high={scale.highLabel}
+            value={entry.customValues?.[scale.id] ?? null}
+            onChange={(v) => setCustomScale(scale.id, v)}
+          />
+        ))}
+
         <button
           type="button"
           className="text-sm text-accent-ink underline-offset-2 hover:underline"
@@ -218,6 +237,13 @@ export function TodayPage() {
             ))}
           </div>
         )}
+        <p className="text-xs text-muted">
+          Track something extra? Add a custom scale on{' '}
+          <Link to="/data" className="text-accent-ink underline-offset-2 hover:underline">
+            Data
+          </Link>
+          .
+        </p>
       </section>
 
       <section className="space-y-3">

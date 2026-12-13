@@ -14,9 +14,16 @@ import {
 const METRIC_OPTIONS = [...CORE_METRICS, ...EXTRA_METRICS]
 
 export function CalendarPage() {
-  const { dailyEntries: entries, loading } = useDaybook()
+  const { dailyEntries: entries, customScales, loading } = useDaybook()
   const [month, setMonth] = useState(() => new Date())
   const [metric, setMetric] = useState<MetricKey>('mood')
+  const metricOptions = [
+    ...METRIC_OPTIONS,
+    ...customScales.map((s) => ({
+      key: `c:${s.id}` as MetricKey,
+      label: s.label,
+    })),
+  ]
 
   const byDate = useMemo(() => {
     const map = new Map<string, DailyEntry>()
@@ -69,7 +76,7 @@ export function CalendarPage() {
             value={metric}
             onChange={(e) => setMetric(e.target.value as MetricKey)}
           >
-            {METRIC_OPTIONS.map((m) => (
+            {metricOptions.map((m) => (
               <option key={m.key} value={m.key}>
                 {m.label}
               </option>

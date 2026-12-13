@@ -1,4 +1,5 @@
 import type {
+  CustomScale,
   DailyEntry,
   LifestyleContext,
   SymptomObservation,
@@ -19,9 +20,19 @@ export interface DailyEntryRow {
   sleep_duration_minutes: number | null
   sleep_quality: number | null
   lifestyle: LifestyleContext
+  custom_values: Record<string, number | null> | null
   reflection: string
   created_at: string
   updated_at: string
+}
+
+export interface CustomScaleRow {
+  id: string
+  user_id: string
+  label: string
+  low_label: string
+  high_label: string
+  sort_order: number
 }
 
 export interface SymptomRow {
@@ -60,6 +71,7 @@ export function rowToEntry(row: DailyEntryRow): DailyEntry {
     sleepDurationMinutes: row.sleep_duration_minutes,
     sleepQuality: row.sleep_quality,
     lifestyle: row.lifestyle ?? {},
+    customValues: row.custom_values ?? {},
     reflection: row.reflection ?? '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -86,7 +98,18 @@ export function entryToRow(
     sleep_duration_minutes: entry.sleepDurationMinutes,
     sleep_quality: entry.sleepQuality,
     lifestyle: entry.lifestyle ?? {},
+    custom_values: entry.customValues ?? {},
     reflection: entry.reflection ?? '',
+  }
+}
+
+export function rowToCustomScale(row: CustomScaleRow): CustomScale {
+  return {
+    id: row.id,
+    label: row.label,
+    lowLabel: row.low_label,
+    highLabel: row.high_label,
+    sortOrder: row.sort_order,
   }
 }
 
