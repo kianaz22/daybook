@@ -1,13 +1,11 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { clearAllData, db } from '../db'
+import { useDaybook } from '../contexts/DaybookProvider'
+import { clearAllUserData } from '../lib/daybookApi'
 import { exportCsvEntries, exportJsonBackup } from '../lib/export'
+import { importLegacyLocalData } from '../lib/localMigration'
 
 export function DataPage() {
-  const entryCount =
-    useLiveQuery(() => db.dailyEntries.count(), []) ?? 0
-  const eventCount =
-    useLiveQuery(() => db.timelineEvents.count(), []) ?? 0
+  const { dailyEntries, timelineEvents, refresh } = useDaybook()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -26,7 +24,7 @@ export function DataPage() {
 
   async function handleClear() {
     const ok = confirm(
-      'Permanently delete all Daybook data on this device? This cannot be undone. Export a backup first if you might need it.',
+      'Permanently delete all Daybook data in your account? Export a backup first if you might need it.',
     )
     if (!ok) return
     const typed = prompt('Type DELETE to confirm:')
@@ -34,7 +32,30 @@ export function DataPage() {
       setMessage('Clear cancelled.')
       return
     }
-    await run(clearAllData, 'All local data cleared.')
+    await run(async () => {
+      await clearAllUserData()
+      await refresh()
+    }, 'All cloud data deleted for your account.')
+  }
+
+  async function handleLegacyImport() {
+    setBusy(true)
+    setMessage('')
+    try {
+      const result = await importLegacyLocalData()
+      await refresh()
+      if (result.entries === 0 && result.timeline === 0) {
+        setMessage('No older local Daybook data found in this browser.')
+      } else {
+        setMessage(
+          `Imported ${result.entries} entries and ${result.timeline} timeline events.`,
+        )
+      }
+    } catch {
+      setMessage('Import failed.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -42,16 +63,19 @@ export function DataPage() {
       <div className="space-y-2">
         <h1 className="font-display text-2xl tracking-tight">Data</h1>
         <p className="text-sm text-muted">
-          Your journal stays on this device. Export whenever you want a backup.
+          Your journal is stored in your private Supabase database. Export
+          anytime for your own backup.
         </p>
       </div>
 
       <section className="rounded-xl border border-line bg-surface p-4 space-y-1">
         <p className="text-sm">
-          <span className="text-muted">Daily entries:</span> {entryCount}
+          <span className="text-muted">Daily entries:</span>{' '}
+          {dailyEntries.length}
         </p>
         <p className="text-sm">
-          <span className="text-muted">Timeline events:</span> {eventCount}
+          <span className="text-muted">Timeline events:</span>{' '}
+          {timelineEvents.length}
         </p>
       </section>
 
@@ -86,6 +110,22 @@ export function DataPage() {
       </section>
 
       <section className="space-y-3">
+        <h2 className="section-title">Import</h2>
+        <button
+          type="button"
+          className="btn-ghost border border-line"
+          disabled={busy}
+          onClick={() => void handleLegacyImport()}
+        >
+          Import from old local storage
+        </button>
+        <p className="text-xs text-muted">
+          One-time migration if you used Daybook before cloud sync on this
+          device.
+        </p>
+      </section>
+
+      <section className="space-y-3">
         <h2 className="section-title">Delete</h2>
         <button
           type="button"
@@ -93,7 +133,7 @@ export function DataPage() {
           disabled={busy}
           onClick={() => void handleClear()}
         >
-          Clear all data on this device
+          Delete all data in my account
         </button>
       </section>
 
@@ -112,9 +152,8 @@ export function DataPage() {
           changes.
         </p>
         <p className="text-sm text-muted leading-relaxed">
-          Data is stored locally in your browser (IndexedDB). Nothing is sent to
-          a server by this app. Clearing site data in your browser will also
-          remove your journal unless you have exported a backup.
+          Sign-in is required. Row-level security in the database ensures each
+          account can only access its own rows. Do not share your password.
         </p>
       </section>
     </div>

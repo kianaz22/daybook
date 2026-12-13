@@ -1,5 +1,5 @@
-import { db } from '../db'
 import type { DaybookBackup, DailyEntry, SymptomObservation } from '../db/types'
+import { fetchAllJournalData } from './daybookApi'
 import { symptomLabel } from './symptoms'
 
 function downloadBlob(filename: string, blob: Blob) {
@@ -12,12 +12,7 @@ function downloadBlob(filename: string, blob: Blob) {
 }
 
 export async function buildBackup(): Promise<DaybookBackup> {
-  const [dailyEntries, symptoms, timelineEvents] = await Promise.all([
-    db.dailyEntries.orderBy('entryDate').toArray(),
-    db.symptoms.toArray(),
-    db.timelineEvents.orderBy('eventDate').toArray(),
-  ])
-
+  const { dailyEntries, symptoms, timelineEvents } = await fetchAllJournalData()
   return {
     version: 1,
     exportedAt: new Date().toISOString(),
@@ -44,9 +39,8 @@ function csvEscape(value: string | number | null | undefined) {
 }
 
 export async function exportCsvEntries() {
-  const entries = await db.dailyEntries.orderBy('entryDate').toArray()
-  const symptoms = await db.symptoms.toArray()
-  const byEntry = new Map<number, SymptomObservation[]>()
+  const { dailyEntries, symptoms } = await fetchAllJournalData()
+  const byEntry = new Map<string, SymptomObservation[]>()
 
   for (const s of symptoms) {
     const list = byEntry.get(s.entryId) ?? []
@@ -76,7 +70,7 @@ export async function exportCsvEntries() {
     'updatedAt',
   ]
 
-  const rows = entries.map((e: DailyEntry) => {
+  const rows = dailyEntries.map((e: DailyEntry) => {
     const entrySymptoms =
       e.id != null
         ? (byEntry.get(e.id) ?? [])

@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthProvider'
 
 const links = [
   { to: '/', label: 'Today', end: true },
@@ -9,6 +10,8 @@ const links = [
 ]
 
 export function Layout() {
+  const { user, signOut } = useAuth()
+
   return (
     <div className="min-h-dvh bg-page text-ink">
       <header className="border-b border-line bg-page/90 backdrop-blur sticky top-0 z-20">
@@ -17,8 +20,17 @@ export function Layout() {
             <p className="font-display text-xl tracking-tight text-ink">
               Daybook
             </p>
-            <p className="text-xs text-muted">A private daily journal</p>
+            <p className="text-xs text-muted truncate max-w-[12rem] sm:max-w-none">
+              {user?.email ?? 'Signed in'}
+            </p>
           </div>
+          <button
+            type="button"
+            className="btn-ghost text-sm shrink-0"
+            onClick={() => void signOut()}
+          >
+            Sign out
+          </button>
         </div>
         <nav
           className="mx-auto flex max-w-2xl gap-1 overflow-x-auto px-3 pb-2"

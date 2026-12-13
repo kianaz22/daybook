@@ -1,18 +1,22 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { addMonths, format, isSameMonth, subMonths } from 'date-fns'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { db } from '../db'
+import { useDaybook } from '../contexts/DaybookProvider'
 import type { DailyEntry, MetricKey } from '../db/types'
 import { monthGridDays, todayIsoDate } from '../lib/dates'
-import { CORE_METRICS, EXTRA_METRICS, getMetricValue, metricIntensity } from '../lib/metrics'
+import {
+  CORE_METRICS,
+  EXTRA_METRICS,
+  getMetricValue,
+  metricIntensity,
+} from '../lib/metrics'
 
 const METRIC_OPTIONS = [...CORE_METRICS, ...EXTRA_METRICS]
 
 export function CalendarPage() {
+  const { dailyEntries: entries, loading } = useDaybook()
   const [month, setMonth] = useState(() => new Date())
   const [metric, setMetric] = useState<MetricKey>('mood')
-  const entries = useLiveQuery(() => db.dailyEntries.toArray(), []) ?? []
 
   const byDate = useMemo(() => {
     const map = new Map<string, DailyEntry>()
@@ -22,6 +26,10 @@ export function CalendarPage() {
 
   const days = monthGridDays(month)
   const today = todayIsoDate()
+
+  if (loading && entries.length === 0) {
+    return <p className="text-muted">Loading…</p>
+  }
 
   return (
     <div className="space-y-6">

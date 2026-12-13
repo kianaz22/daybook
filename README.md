@@ -1,13 +1,33 @@
 # Daybook
 
-A private, local-first daily journal for observing mood, clarity, energy, symptoms, and life context over time.
+A private daily journal for observing mood, clarity, energy, symptoms, and life context over time.
 
-Not a medical device. Data stays in your browser until you export it.
+Not a medical device. Requires sign-in; data lives in **your** Supabase Postgres (row-level security).
 
 ## Requirements
 
 - Node 20+
 - pnpm
+- A Supabase project
+
+## Setup
+
+1. Copy env file and fill in keys:
+
+```bash
+cp .env.example .env.local
+```
+
+2. In Supabase → SQL → New query, paste and run  
+   [`supabase/migrations/20251213000000_initial.sql`](supabase/migrations/20251213000000_initial.sql).
+
+3. Supabase → Authentication → Providers → enable **Email**.
+
+4. For GitHub Pages builds, add repo secrets (Settings → Secrets → Actions):  
+   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (same values as local).
+
+5. Supabase → Authentication → URL configuration → add site URL:  
+   `https://kianaz22.github.io/daybook/` (and `http://localhost:5173` for dev).
 
 ## Develop
 
@@ -17,33 +37,11 @@ pnpm install
 pnpm dev
 ```
 
-Open the URL Vite prints (usually `http://localhost:5173`).
-
-## Build
-
-```bash
-pnpm build
-pnpm preview
-```
-
 ## GitHub Pages
 
-Pushes to `main` deploy to **https://kianaz22.github.io/daybook/** (same pattern as [french-learning](https://github.com/kianaz22/french-learning)).
+Live app: **https://kianaz22.github.io/daybook/**
 
-In the repo: **Settings → Pages → Build and deployment → Branch: `gh-pages` / root** (first deploy creates the branch).
-
-Local build matching Pages:
-
-```bash
-pnpm build:pages
-pnpm preview --base /daybook/
-```
-
-## Data
-
-- Stored in IndexedDB (`daybook`)
-- Export JSON / CSV from **Data**
-- Clearing browser site data deletes the journal unless you exported a backup
+Deploys on push to `main` when Supabase secrets are set.
 
 ## Docs
 

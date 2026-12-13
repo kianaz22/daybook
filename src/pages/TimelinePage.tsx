@@ -1,8 +1,11 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
-import { db } from '../db'
+import { useMemo, useState } from 'react'
+import { useDaybook } from '../contexts/DaybookProvider'
 import type { TimelineCategory, TimelineEvent } from '../db/types'
 import { formatDisplayDate, todayIsoDate } from '../lib/dates'
+import {
+  deleteTimelineEvent,
+  upsertTimelineEvent,
+} from '../lib/daybookApi'
 
 const CATEGORIES: { value: TimelineCategory; label: string }[] = [
   { value: 'medication', label: 'Medication' },
@@ -20,14 +23,14 @@ const emptyForm = () => ({
 })
 
 export function TimelinePage() {
-  const events =
-    useLiveQuery(
-      () => db.timelineEvents.orderBy('eventDate').reverse().toArray(),
-      [],
-    ) ?? []
+  const { timelineEvents, loading, refresh } = useDaybook()
+  const events = useMemo(
+    () => [...timelineEvents].sort((a, b) => b.eventDate.localeCompare(a.eventDate)),
+    [timelineEvents],
+  )
 
   const [form, setForm] = useState(emptyForm)
-  const [editingId, setEditingId] = useState<number | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [error, setError] = useState('')
 
   async function submit(e: React.FormEvent) {
@@ -39,23 +42,18 @@ export function TimelinePage() {
     setError('')
     const now = new Date().toISOString()
 
-    if (editingId != null) {
-      await db.timelineEvents.update(editingId, {
-        ...form,
-        title: form.title.trim(),
-        details: form.details.trim(),
-        updatedAt: now,
-      })
-    } else {
-      await db.timelineEvents.add({
-        ...form,
-        title: form.title.trim(),
-        details: form.details.trim(),
-        createdAt: now,
-        updatedAt: now,
-      })
+    const event: TimelineEvent = {
+      id: editingId ?? undefined,
+      eventDate: form.eventDate,
+      category: form.category,
+      title: form.title.trim(),
+      details: form.details.trim(),
+      createdAt: now,
+      updatedAt: now,
     }
 
+    await upsertTimelineEvent(event)
+    await refresh()
     setForm(emptyForm())
     setEditingId(null)
   }
@@ -72,13 +70,18 @@ export function TimelinePage() {
     setError('')
   }
 
-  async function remove(id: number) {
+  async function remove(id: string) {
     if (!confirm('Delete this timeline event?')) return
-    await db.timelineEvents.delete(id)
+    await deleteTimelineEvent(id)
+    await refresh()
     if (editingId === id) {
       setEditingId(null)
       setForm(emptyForm())
     }
+  }
+
+  if (loading && events.length === 0) {
+    return <p className="text-muted">Loading…</p>
   }
 
   return (

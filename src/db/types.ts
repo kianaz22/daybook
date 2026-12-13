@@ -36,8 +36,8 @@ export interface LifestyleContext {
 }
 
 export interface SymptomObservation {
-  id?: number
-  entryId: number
+  id?: string
+  entryId: string
   symptomKey: SymptomKey
   severity: SymptomSeverity
   note: string
@@ -45,7 +45,7 @@ export interface SymptomObservation {
 }
 
 export interface DailyEntry {
-  id?: number
+  id?: string
   entryDate: string
   mood: ScaleValue
   anxiety: ScaleValue
@@ -63,7 +63,7 @@ export interface DailyEntry {
 }
 
 export interface TimelineEvent {
-  id?: number
+  id?: string
   eventDate: string
   category: TimelineCategory
   title: string

@@ -6,11 +6,12 @@ import {
   SymptomPicker,
   type SymptomDraft,
 } from '../components/SymptomPicker'
+import { useDaybook } from '../contexts/DaybookProvider'
 import {
   getEntryByDate,
   getSymptomsForEntry,
   upsertEntryWithSymptoms,
-} from '../db'
+} from '../lib/daybookApi'
 import { createBlankEntry, type DailyEntry, type ScaleValue } from '../db/types'
 import { formatDisplayDate, todayIsoDate } from '../lib/dates'
 import { CORE_METRICS, EXTRA_METRICS } from '../lib/metrics'
@@ -30,6 +31,7 @@ function minutesToSleepHours(minutes: number | null): string {
 }
 
 export function TodayPage() {
+  const { refresh } = useDaybook()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const dateParam = params.get('date')
@@ -119,12 +121,13 @@ export function TodayPage() {
       )
       setDirty(false)
       setSaveStatus('saved')
+      await refresh()
       const refreshed = await getEntryByDate(entryDate)
       if (refreshed) setEntry(refreshed)
     } catch {
       setSaveStatus('error')
     }
-  }, [entry, entryDate, sleepHours, symptoms])
+  }, [entry, entryDate, sleepHours, symptoms, refresh])
 
   useEffect(() => {
     if (skipAutosave.current || !dirty || loading) return

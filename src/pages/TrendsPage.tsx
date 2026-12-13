@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { eachDayOfInterval, format, parseISO } from 'date-fns'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -13,7 +12,7 @@ import {
   YAxis,
   ReferenceLine,
 } from 'recharts'
-import { db } from '../db'
+import { useDaybook } from '../contexts/DaybookProvider'
 import type { DailyEntry, MetricKey } from '../db/types'
 import { formatShortDate, rangeStart, todayIsoDate } from '../lib/dates'
 import { CORE_METRICS, getMetricValue } from '../lib/metrics'
@@ -38,13 +37,12 @@ export function TrendsPage() {
     'energy',
   ])
 
-  const entries =
-    useLiveQuery(() => db.dailyEntries.orderBy('entryDate').toArray(), []) ??
-    []
-  const symptoms = useLiveQuery(() => db.symptoms.toArray(), []) ?? []
-  const events =
-    useLiveQuery(() => db.timelineEvents.orderBy('eventDate').toArray(), []) ??
-    []
+  const {
+    dailyEntries: entries,
+    symptoms,
+    timelineEvents: events,
+    loading,
+  } = useDaybook()
 
   const earliest = entries[0]?.entryDate
   const start = rangeStart(range, earliest)
@@ -111,7 +109,7 @@ export function TrendsPage() {
     const entryIds = new Set(
       filteredEntries
         .map((e) => e.id)
-        .filter((id): id is number => id != null),
+        .filter((id): id is string => id != null),
     )
     const counts = new Map<string, number>()
     for (const s of symptoms) {
@@ -130,6 +128,10 @@ export function TrendsPage() {
           : prev.filter((k) => k !== key)
         : [...prev, key],
     )
+  }
+
+  if (loading && entries.length === 0) {
+    return <p className="text-muted">Loading…</p>
   }
 
   return (
