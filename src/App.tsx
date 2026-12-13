@@ -14,9 +14,11 @@ function PageFallback() {
   return <p className="text-muted">Loading…</p>
 }
 
+const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '')
+
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={routerBasename || undefined}>
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<TodayPage />} />

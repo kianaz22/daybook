@@ -26,6 +26,19 @@ pnpm build
 pnpm preview
 ```
 
+## GitHub Pages
+
+Pushes to `main` deploy to **https://kianaz22.github.io/daybook/** (same pattern as [french-learning](https://github.com/kianaz22/french-learning)).
+
+In the repo: **Settings → Pages → Build and deployment → Branch: `gh-pages` / root** (first deploy creates the branch).
+
+Local build matching Pages:
+
+```bash
+pnpm build:pages
+pnpm preview --base /daybook/
+```
+
 ## Data
 
 - Stored in IndexedDB (`daybook`)
