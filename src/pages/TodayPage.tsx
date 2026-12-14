@@ -14,7 +14,12 @@ import {
 } from '../lib/daybookApi'
 import { createBlankEntry, type DailyEntry, type ScaleValue } from '../db/types'
 import { formatDisplayDate, todayIsoDate } from '../lib/dates'
-import { CORE_METRICS, EXTRA_METRICS } from '../lib/metrics'
+import {
+  CORE_METRICS,
+  EXTRA_METRICS,
+  SLEEP_QUALITY_STEPS,
+  stepsFromEnds,
+} from '../lib/metrics'
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 
@@ -195,8 +200,7 @@ export function TodayPage() {
             key={m.key}
             id={`scale-${m.key}`}
             label={m.label}
-            low={m.low}
-            high={m.high}
+            steps={m.steps}
             value={entry[m.key]}
             onChange={(v) => setScale(m.key, v)}
           />
@@ -207,8 +211,7 @@ export function TodayPage() {
             key={scale.id}
             id={`scale-custom-${scale.id}`}
             label={scale.label}
-            low={scale.lowLabel}
-            high={scale.highLabel}
+            steps={stepsFromEnds(scale.lowLabel, scale.highLabel)}
             value={entry.customValues?.[scale.id] ?? null}
             onChange={(v) => setCustomScale(scale.id, v)}
           />
@@ -229,8 +232,7 @@ export function TodayPage() {
                 key={m.key}
                 id={`scale-${m.key}`}
                 label={m.label}
-                low={m.low}
-                high={m.high}
+                steps={m.steps}
                 value={entry[m.key]}
                 onChange={(v) => setScale(m.key, v)}
               />
@@ -286,8 +288,7 @@ export function TodayPage() {
             <ScaleInput
               id="sleep-quality"
               label="Sleep quality"
-              low="Poor"
-              high="Restful"
+              steps={SLEEP_QUALITY_STEPS}
               value={entry.sleepQuality}
               onChange={(v) => setScale('sleepQuality', v)}
             />

@@ -216,8 +216,8 @@ export function TrendsPage() {
                   interval="preserveStartEnd"
                 />
                 <YAxis
-                  domain={[1, 10]}
-                  ticks={[1, 3, 5, 7, 10]}
+                  domain={[1, 5]}
+                  ticks={[1, 2, 3, 4, 5]}
                   tick={{ fontSize: 11, fill: '#6f6a63' }}
                 />
                 <Tooltip

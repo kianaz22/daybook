@@ -92,7 +92,7 @@ export function DataPage() {
       <section className="space-y-3">
         <h2 className="section-title">Your scales</h2>
         <p className="text-sm text-muted">
-          Extra 1–10 check-ins, just for you. They appear on Today, Calendar,
+          Extra five-step check-ins, just for you. They appear on Today, Calendar,
           and Trends. Up to {MAX_CUSTOM_SCALES}.
         </p>
         {customScales.length > 0 && (

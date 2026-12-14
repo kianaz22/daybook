@@ -1,4 +1,4 @@
-export type ScaleValue = number | null
+export type ScaleValue = 1 | 2 | 3 | 4 | 5 | null
 
 export type SymptomSeverity = 'mild' | 'moderate' | 'severe' | null
 
@@ -66,7 +66,7 @@ export interface DailyEntry {
   sleepDurationMinutes: number | null
   sleepQuality: ScaleValue
   lifestyle: LifestyleContext
-  customValues: Record<string, number | null>
+  customValues: Record<string, ScaleValue>
   reflection: string
   createdAt: string
   updatedAt: string

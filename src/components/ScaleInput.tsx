@@ -1,10 +1,10 @@
 import type { ScaleValue } from '../db/types'
+import type { ScaleSteps } from '../lib/metrics'
 
 interface ScaleInputProps {
   id: string
   label: string
-  low: string
-  high: string
+  steps: ScaleSteps
   value: ScaleValue
   onChange: (value: ScaleValue) => void
 }
@@ -12,8 +12,7 @@ interface ScaleInputProps {
 export function ScaleInput({
   id,
   label,
-  low,
-  high,
+  steps,
   value,
   onChange,
 }: ScaleInputProps) {
@@ -29,30 +28,26 @@ export function ScaleInput({
           Skip
         </button>
       </div>
-      <div className="flex items-center justify-between text-[11px] text-muted">
-        <span>{low}</span>
-        <span>{high}</span>
-      </div>
       <div className="flex gap-1.5" role="radiogroup" aria-label={label}>
-        {Array.from({ length: 10 }, (_, i) => {
-          const n = i + 1
+        {steps.map((step, i) => {
+          const n = (i + 1) as 1 | 2 | 3 | 4 | 5
           const selected = value === n
           return (
             <button
-              key={n}
+              key={i}
               type="button"
               role="radio"
               aria-checked={selected}
-              id={n === 1 ? id : undefined}
+              id={i === 0 ? id : undefined}
               className={[
-                'h-9 flex-1 rounded-md text-sm transition',
+                'min-h-11 flex-1 rounded-md px-1 py-1.5 text-center text-[11px] leading-tight transition sm:text-xs',
                 selected
                   ? 'bg-accent text-white'
                   : 'bg-surface-2 text-ink hover:bg-surface-3',
               ].join(' ')}
               onClick={() => onChange(n)}
             >
-              {n}
+              {step}
             </button>
           )
         })}
