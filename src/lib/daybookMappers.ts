@@ -2,9 +2,29 @@ import type {
   CustomScale,
   DailyEntry,
   LifestyleContext,
+  ScaleValue,
   SymptomObservation,
   TimelineEvent,
 } from '../db/types'
+
+/** Coerce DB numbers into the 1–5 scale (or null). */
+function toScaleValue(raw: number | null | undefined): ScaleValue {
+  if (raw == null || !Number.isFinite(raw)) return null
+  const n = Math.round(raw)
+  if (n < 1 || n > 5) return null
+  return n as 1 | 2 | 3 | 4 | 5
+}
+
+function toCustomValues(
+  raw: Record<string, number | null> | null | undefined,
+): Record<string, ScaleValue> {
+  if (!raw) return {}
+  const out: Record<string, ScaleValue> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    out[key] = toScaleValue(value)
+  }
+  return out
+}
 
 export interface DailyEntryRow {
   id: string
@@ -61,17 +81,17 @@ export function rowToEntry(row: DailyEntryRow): DailyEntry {
   return {
     id: row.id,
     entryDate: row.entry_date,
-    mood: row.mood,
-    anxiety: row.anxiety,
-    mentalClarity: row.mental_clarity,
-    energy: row.energy,
-    emotionalStability: row.emotional_stability,
-    interest: row.interest,
-    motivation: row.motivation,
+    mood: toScaleValue(row.mood),
+    anxiety: toScaleValue(row.anxiety),
+    mentalClarity: toScaleValue(row.mental_clarity),
+    energy: toScaleValue(row.energy),
+    emotionalStability: toScaleValue(row.emotional_stability),
+    interest: toScaleValue(row.interest),
+    motivation: toScaleValue(row.motivation),
     sleepDurationMinutes: row.sleep_duration_minutes,
-    sleepQuality: row.sleep_quality,
+    sleepQuality: toScaleValue(row.sleep_quality),
     lifestyle: row.lifestyle ?? {},
-    customValues: row.custom_values ?? {},
+    customValues: toCustomValues(row.custom_values),
     reflection: row.reflection ?? '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
